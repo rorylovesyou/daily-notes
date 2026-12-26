@@ -138,6 +138,29 @@
             background: #E8C5C2;
             border-radius: 9999px;
         }
+
+        /* Burn Animation */
+        @keyframes burnAway {
+            0% {
+                opacity: 1;
+                filter: brightness(1) sepia(0);
+                transform: scale(1) translateY(0);
+            }
+            35% {
+                filter: brightness(1.35) sepia(0.85) hue-rotate(-25deg);
+                transform: scale(1.015) translateY(-4px);
+            }
+            100% {
+                opacity: 0;
+                filter: brightness(0.15) sepia(1) blur(8px);
+                transform: scale(0.9) translateY(-28px);
+            }
+        }
+
+        .burning {
+            animation: burnAway 1.2s forwards ease-in;
+            pointer-events: none;
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col items-center justify-between px-4 py-8 sm:py-12 relative selection:bg-blush-light selection:text-ink">
@@ -207,15 +230,38 @@
                     <span id="signatureName" class="font-serif text-2xl text-ink mt-0.5">Me</span>
                 </div>
 
-                <!-- Interactive Heart Button -->
-                <button id="heartButton" onclick="sendHeart(event)" class="group flex items-center gap-2 px-5 py-2.5 rounded-full bg-blush-light hover:bg-blush/60 border border-blush-dark/20 text-blush-deep text-sm font-medium transition-all duration-300 active:scale-95 shadow-sm">
-                    <svg id="heartIcon" class="w-4 h-4 transition-transform duration-300 group-hover:scale-110" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
-                    </svg>
-                    <span id="heartButtonText">I read this</span>
-                </button>
+                <!-- Interactive Action Buttons -->
+                <div class="flex flex-wrap items-center justify-end gap-2">
+                    <!-- Heart Button -->
+                    <button id="heartButton" onclick="sendHeart(event)" class="group flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-full bg-blush-light hover:bg-blush/60 border border-blush-dark/20 text-blush-deep text-sm font-medium transition-all duration-300 active:scale-95 shadow-sm">
+                        <svg id="heartIcon" class="w-4 h-4 transition-transform duration-300 group-hover:scale-110" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+                        </svg>
+                        <span id="heartButtonText">I read this</span>
+                    </button>
+
+                    <!-- Burn Button -->
+                    <button id="burnButton" onclick="burnNote()" class="group flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-ink/5 hover:bg-ink text-ink-soft hover:text-orange-300 border border-ink/10 text-sm font-medium transition-all duration-300 active:scale-95 shadow-sm">
+                        <svg class="w-4 h-4 transition-transform duration-300 group-hover:scale-110" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9.879 16.121A3 3 0 1012.015 11L11 14H9c0 .768.293 1.536.879 2.121z"/>
+                        </svg>
+                        <span>Burn</span>
+                    </button>
+                </div>
             </div>
         </article>
+
+        <!-- 3. Burned Note View -->
+        <div id="burnedCard" class="hidden w-full bg-card rounded-3xl shadow-md border border-ink/10 p-10 text-center">
+            <div class="w-12 h-12 mx-auto mb-4 rounded-full bg-ink/5 flex items-center justify-center text-ink-soft">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z"/>
+                </svg>
+            </div>
+            <p class="font-serif text-2xl italic text-ink-soft">This note has been burned to ash.</p>
+            <p class="text-xs text-ink-soft/70 mt-2">Come back tomorrow for a new letter.</p>
+        </div>
     </main>
 
     <!-- Bottom Controls: Archive Button & Subtle Admin Icon -->
@@ -354,9 +400,12 @@
             document.getElementById('daysTogetherText').textContent = `Day ${diffDays.toLocaleString()} together`;
         }
 
+        let activeNoteKey = null;
+
         // Load today's note into the card
         function loadTodaysNote(targetKey = null) {
             const todayKey = targetKey || getTodayKey();
+            activeNoteKey = todayKey;
             const notes = getAllNotes();
             const message = notes[todayKey] || DEFAULT_FALLBACK_MESSAGE;
 
@@ -539,6 +588,57 @@
         document.getElementById('adminModal').addEventListener('click', (e) => {
             if (e.target.id === 'adminModal') closeAdminModal();
         });
+
+
+        // Burn today's note with animation & localStorage persistence
+        function burnNote() {
+            const key = activeNoteKey || getTodayKey();
+            const confirmed = confirm("Burn this note forever on this device? It will turn to ash.");
+            if (!confirmed) return;
+
+            localStorage.setItem(`note_burned_${key}`, 'true');
+
+            const noteCard = document.getElementById('noteCard');
+            const burnedCard = document.getElementById('burnedCard');
+
+            noteCard.classList.remove('animate-note-reveal');
+            noteCard.classList.add('burning');
+
+            setTimeout(() => {
+                noteCard.classList.add('hidden');
+                noteCard.classList.remove('burning');
+                burnedCard.classList.remove('hidden');
+                burnedCard.classList.add('animate-note-reveal');
+            }, 1200);
+        }
+
+        // Check if note is already burned when opening the envelope
+        const _origOpenEnvelope = openEnvelope;
+        openEnvelope = function() {
+            const key = activeNoteKey || getTodayKey();
+            if (localStorage.getItem(`note_burned_${key}`) === 'true') {
+                const envelope = document.getElementById('envelope');
+                const container = document.getElementById('envelopeContainer');
+                const burnedCard = document.getElementById('burnedCard');
+
+                if (envelope.classList.contains('open')) return;
+                envelope.classList.add('open');
+
+                setTimeout(() => {
+                    container.style.opacity = '0';
+                    container.style.transform = 'scale(0.95)';
+                    container.style.transition = 'all 0.45s ease';
+                }, 350);
+
+                setTimeout(() => {
+                    container.classList.add('hidden');
+                    burnedCard.classList.remove('hidden');
+                    burnedCard.classList.add('animate-note-reveal');
+                }, 700);
+                return;
+            }
+            _origOpenEnvelope();
+        };
 
         // Initialize App on Load
         window.addEventListener('DOMContentLoaded', () => {
