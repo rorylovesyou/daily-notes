@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A Note For You</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Cormorant Garamond (Serif) & Plus Jakarta Sans (Sans-Serif) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        cream: '#FAF7F2',
+                        card: '#FFFDF9',
+                        blush: {
+                            light: '#F9EBEA',
+                            DEFAULT: '#E8C5C2',
+                            dark: '#D49E9A',
+                            deep: '#B87A76'
+                        },
+                        sage: {
+                            light: '#EFF3F0',
+                            DEFAULT: '#A9B8AC',
+                            dark: '#7A8D7E'
+                        },
+                        ink: {
+                            DEFAULT: '#3E3A36',
+                            soft: '#7A726B'
+                        }
+                    },
+                    fontFamily: {
+                        serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+                        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom base styles & smooth animations */
+        body {
+            background-color: #FAF7F2;
+            color: #3E3A36;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            overflow-x: hidden;
+            /* Subtle paper grain texture using radial gradient */
+            background-image: radial-gradient(rgba(169, 184, 172, 0.12) 1px, transparent 0);
+            background-size: 24px 24px;
+        }
+
+        /* Envelope Animation Styles */
+        .envelope-wrapper {
+            perspective: 1000px;
+        }
+
+        .envelope {
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.6s ease;
+        }
+
+        .envelope-flap {
+            transform-origin: top center;
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            clip-path: polygon(0 0, 50% 60%, 100% 0);
+        }
+
+        .envelope.open .envelope-flap {
+            transform: rotateX(180deg);
+            z-index: 0;
+        }
+
+        .wax-seal {
+            transition: transform 0.3s ease, opacity 0.3s ease;
+        }
+
+        .envelope:hover .wax-seal {
+            transform: translate(-50%, -50%) scale(1.08);
+        }
+
+        .envelope.open .wax-seal {
+            opacity: 0;
+            transform: translate(-50%, -50%) scale(0.5);
+            pointer-events: none;
+        }
+
+        /* Note Card Reveal Animation */
+        @keyframes noteFadeUp {
+            0% {
+                opacity: 0;
+                transform: translateY(24px) scale(0.97);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .animate-note-reveal {
+            animation: noteFadeUp 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* Floating Hearts Animation */
+        @keyframes floatUp {
+            0% {
+                opacity: 0;
+                transform: translateY(0) scale(0.6) rotate(0deg);
+            }
+            15% {
+                opacity: 0.95;
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-160px) scale(1.3) rotate(var(--rot, 15deg));
+            }
+        }
+
+        .floating-heart {
+            position: fixed;
+            pointer-events: none;
+            z-index: 100;
+            animation: floatUp 1.8s ease-out forwards;
+        }
+
+        /* Custom subtle scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #E8C5C2;
+            border-radius: 9999px;
+        }
+
+        /* Burn Animation */
+        @keyframes burnAway {
+            0% {
+                opacity: 1;
+                filter: brightness(1) sepia(0);
+                transform: scale(1) translateY(0);
+            }
+            35% {
+                filter: brightness(1.35) sepia(0.85) hue-rotate(-25deg);
+                transform: scale(1.015) translateY(-4px);
+            }
+            100% {
+                opacity: 0;
+                filter: brightness(0.15) sepia(1) blur(8px);
+                transform: scale(0.9) translateY(-28px);
+            }
+        }
+
+        .burning {
+            animation: burnAway 1.2s forwards ease-in;
+            pointer-events: none;
+        }
+
+        /* Knight Gate Overlay */
+        #knightGate {
+            background: radial-gradient(circle at top, #FFFDF9 0%, #FAF7F2 65%, #F2E8E5 100%);
+            transition: opacity 0.55s ease, visibility 0.55s ease;
+        }
+        #knightGate.unlocked {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+        @keyframes knightBob {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .knight-bob {
+            animation: knightBob 3.2s ease-in-out infinite;
+        }
+        @keyframes gateShake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-8px); }
+            40% { transform: translateX(8px); }
+            60% { transform: translateX(-6px); }
+            80% { transform: translateX(6px); }
+        }
+        .gate-shake {
+            animation: gateShake 0.42s ease-in-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between px-4 py-8 sm:py-12 relative selection:bg-blush-light selection:text-ink">
+
+    <!-- Knight Door Guard Overlay -->
+    <div id="knightGate" class="fixed inset-0 z-50 flex flex-col items-center justify-center px-4 py-8">
+        <div class="w-full max-w-md bg-card rounded-3xl shadow-2xl shadow-blush/25 border border-blush/50 p-7 sm:p-9 text-center relative overflow-hidden">
+            <div class="absolute top-0 right-0 w-24 h-24 bg-sage-light/70 rounded-bl-full -mr-8 -mt-8 pointer-events-none"></div>
+            <div class="absolute bottom-0 left-0 w-20 h-20 bg-blush-light/70 rounded-tr-full -ml-6 -mb-6 pointer-events-none"></div>
+
+            <!-- SVG Knight Guarding the Door -->
+            <div class="knight-bob mx-auto w-28 h-28 mb-3 relative z-10 flex items-center justify-center">
+                <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-sm" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Door Arch Behind Knight -->
+                    <path d="M24 108V54C24 31.9 40 16 60 16C80 16 96 31.9 96 54V108" stroke="#E8C5C2" stroke-width="5" stroke-linecap="round"/>
+                    <!-- Plume -->
+                    <path d="M60 18C52 9 41 11 39 20C47 21 53 23 60 26C67 23 73 21 81 20C79 11 68 9 60 18Z" fill="#B87A76"/>
+                    <!-- Helmet -->
+                    <path d="M40 54C40 37 49 27 60 27C71 27 80 37 80 54V71H40V54Z" fill="#7A8D7E" stroke="#3E3A36" stroke-width="2.5"/>
+                    <!-- Visor Slit -->
+                    <rect x="46" y="48" width="28" height="6" rx="3" fill="#3E3A36"/>
+                    <path d="M60 44V68" stroke="#3E3A36" stroke-width="2.5"/>
+                    <!-- Armor Shoulders & Chest -->
+                    <path d="M31 106C31 84 42 73 60 73C78 73 89 84 89 106" fill="#A9B8AC" stroke="#3E3A36" stroke-width="2.5"/>
+                    <!-- Shield -->
+                    <path d="M23 72H43V88C43 97 33 103 33 103C33 103 23 97 23 88V72Z" fill="#F9EBEA" stroke="#B87A76" stroke-width="2.2"/>
+                    <path d="M33 77V96M27 85H39" stroke="#B87A76" stroke-width="2" stroke-linecap="round"/>
+                    <!-- Spear / Halberd -->
+                    <line x1="91" y1="24" x2="91" y2="108" stroke="#3E3A36" stroke-width="3" stroke-linecap="round"/>
+                    <polygon points="91,14 85,28 97,28" fill="#D49E9A" stroke="#3E3A36" stroke-width="2"/>
+                </svg>
+            </div>
+
+            <span class="inline-block text-[11px] font-medium uppercase tracking-widest text-sage-dark bg-sage-light px-3 py-1 rounded-full border border-sage/30 mb-2 relative z-10">
+                Royal Gatekeeper
+            </span>
+            <h2 class="font-serif text-3xl text-ink relative z-10">Halt! Who Goes There?</h2>
+            <p id="knightSpeech" class="text-sm text-ink-soft mt-2 mb-5 relative z-10">
+                "None may pass to the daily letters without speaking the secret password."
+            </p>
+
+            <form id="knightForm" onsubmit="checkKnightPassword(event)" class="space-y-3 relative z-10">
+                <input
+                    id="knightPasswordInput"
+                    type="password"
+                    autocomplete="off"
+                    placeholder="Enter the password..."
+                    class="w-full px-4 py-3 rounded-2xl bg-cream border border-blush/60 text-ink text-center text-sm tracking-wide focus:outline-none focus:border-blush-deep"
+                />
+                <button
+                    type="submit"
+                    class="w-full py-3 rounded-2xl bg-blush-deep hover:bg-blush-dark text-white text-sm font-medium transition-colors shadow-sm active:scale-[0.99]"
+                >
+                    Speak Password
+                </button>
+            </form>
+
+            <p id="knightFeedback" class="text-xs text-blush-deep font-medium mt-3 min-h-[1.25rem] relative z-10"></p>
+        </div>
+    </div>
+
+    <!-- Top Header: Days Together & Date -->
+    <header class="w-full max-w-xl flex flex-col items-center text-center gap-3 mb-6">
+        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-sage-light border border-sage/30 text-sage-dark text-xs font-medium tracking-wide uppercase shadow-sm">
+            <svg class="w-3.5 h-3.5 text-blush-deep" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+            </svg>
+            <span id="daysTogetherText">Day 1 together</span>
+        </div>
+        <h1 class="font-serif text-3xl sm:text-4xl font-medium tracking-tight text-ink mt-1">
+            For You, Today
+        </h1>
+        <p id="currentDateText" class="text-sm text-ink-soft font-normal tracking-wide"></p>
+    </header>
+
+    <!-- Main Content Area: Envelope OR Revealed Note -->
+    <main class="w-full max-w-xl flex-1 flex flex-col items-center justify-center my-4">
+        
+        <!-- 1. Interactive Sealed Envelope View -->
+        <div id="envelopeContainer" class="envelope-wrapper w-full max-w-sm cursor-pointer group" onclick="openEnvelope()">
+            <div id="envelope" class="envelope relative w-full h-56 sm:h-64 bg-blush-light rounded-2xl shadow-lg border border-blush/60 overflow-hidden flex items-center justify-center">
+                <!-- Envelope back texture/lines -->
+                <div class="absolute inset-0 bg-gradient-to-b from-white/30 to-transparent pointer-events-none"></div>
+                <div class="absolute bottom-0 left-0 right-0 h-1/2 bg-blush/20" style="clip-path: polygon(0 100%, 50% 0, 100% 100%);"></div>
+                <div class="absolute inset-y-0 left-0 w-1/2 bg-blush/15" style="clip-path: polygon(0 0, 100% 50%, 0 100%);"></div>
+                <div class="absolute inset-y-0 right-0 w-1/2 bg-blush/15" style="clip-path: polygon(100% 0, 0 50%, 100% 100%);"></div>
+
+                <!-- Envelope Top Flap -->
+                <div class="envelope-flap absolute top-0 left-0 right-0 h-full bg-blush border-b border-blush-dark/20 shadow-sm z-10"></div>
+
+                <!-- Wax Seal Button -->
+                <div class="wax-seal absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 w-16 h-16 rounded-full bg-blush-deep text-white shadow-md flex items-center justify-center border-2 border-white/40">
+                    <svg class="w-7 h-7" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                    </svg>
+                </div>
+            </div>
+            <p class="text-center text-sm text-ink-soft mt-5 animate-pulse font-light tracking-wide">
+                Tap the seal to open today's note
+            </p>
+        </div>
+
+        <!-- 2. Revealed Today's Note Card -->
+        <article id="noteCard" class="hidden w-full bg-card rounded-3xl shadow-xl shadow-blush/20 border border-blush/40 p-7 sm:p-11 relative overflow-hidden">
+            <!-- Decorative corner accents -->
+            <div class="absolute top-0 right-0 w-24 h-24 bg-sage-light/60 rounded-bl-full -mr-8 -mt-8 pointer-events-none"></div>
+            <div class="absolute bottom-0 left-0 w-20 h-20 bg-blush-light/60 rounded-tr-full -ml-6 -mb-6 pointer-events-none"></div>
+
+            <!-- Note Header -->
+            <div class="flex items-center justify-between border-b border-blush/30 pb-4 mb-7 relative z-10">
+                <span class="text-xs font-medium uppercase tracking-widest text-sage-dark">Today's Note</span>
+                <span id="noteDateBadge" class="text-xs text-ink-soft bg-cream px-3 py-1 rounded-full border border-blush/30"></span>
+            </div>
+
+            <!-- Main Message Body -->
+            <div id="noteMessage" class="font-serif text-2xl sm:text-3xl leading-relaxed sm:leading-relaxed text-ink italic relative z-10 min-h-[120px] flex items-center">
+                <!-- Populated via JS -->
+            </div>
+
+            <!-- Signature -->
+            <div class="mt-8 pt-4 flex items-center justify-between relative z-10">
+                <div class="flex flex-col">
+                    <span class="text-xs text-ink-soft uppercase tracking-widest">Always yours,</span>
+                    <span id="signatureName" class="font-serif text-2xl text-ink mt-0.5">Me</span>
+                </div>
+
+                <!-- Interactive Action Buttons -->
+                <div class="flex flex-wrap items-center justify-end gap-2">
+                    <!-- Heart Button -->
+                    <button id="heartButton" onclick="sendHeart(event)" class="group flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-full bg-blush-light hover:bg-blush/60 border border-blush-dark/20 text-blush-deep text-sm font-medium transition-all duration-300 active:scale-95 shadow-sm">
+                        <svg id="heartIcon" class="w-4 h-4 transition-transform duration-300 group-hover:scale-110" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+                        </svg>
+                        <span id="heartButtonText">I read this</span>
+                    </button>
+
+                    <!-- Burn Button -->
+                    <button id="burnButton" onclick="burnNote()" class="group flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-ink/5 hover:bg-ink text-ink-soft hover:text-orange-300 border border-ink/10 text-sm font-medium transition-all duration-300 active:scale-95 shadow-sm">
+                        <svg class="w-4 h-4 transition-transform duration-300 group-hover:scale-110" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9.879 16.121A3 3 0 1012.015 11L11 14H9c0 .768.293 1.536.879 2.121z"/>
+                        </svg>
+                        <span>Burn</span>
+                    </button>
+                </div>
+            </div>
+        </article>
+
+        <!-- 3. Burned Note View -->
+        <div id="burnedCard" class="hidden w-full bg-card rounded-3xl shadow-md border border-ink/10 p-10 text-center">
+            <div class="w-12 h-12 mx-auto mb-4 rounded-full bg-ink/5 flex items-center justify-center text-ink-soft">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z"/>
+                </svg>
+            </div>
+            <p class="font-serif text-2xl italic text-ink-soft">This note has been burned to ash.</p>
+            <p class="text-xs text-ink-soft/70 mt-2">Come back tomorrow for a new letter.</p>
+        </div>
+    </main>
+
+    <!-- Bottom Controls: Archive Button & Subtle Admin Icon -->
+    <footer class="w-full max-w-xl flex items-center justify-center relative mt-8 pb-2">
+        <button onclick="openArchiveModal()" class="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-card hover:bg-sage-light border border-sage/40 text-ink-soft hover:text-sage-dark text-sm font-medium transition-all shadow-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+            </svg>
+            Past Notes
+        </button>
+
+        <!-- Hidden/Discreet Admin Trigger in Bottom Right Corner -->
+        <button onclick="openAdminModal()" title="Write or preview notes (Local testing)" class="absolute right-0 p-2.5 rounded-full text-ink-soft/30 hover:text-blush-deep hover:bg-blush-light/50 transition-all">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+            </svg>
+        </button>
+    </footer>
+
+    <!-- Archive / Past Notes Modal -->
+    <div id="archiveModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-ink/30 backdrop-blur-sm p-0 sm:p-4 transition-opacity">
+        <div class="w-full max-w-lg bg-cream rounded-t-3xl sm:rounded-3xl shadow-2xl border border-blush/40 max-h-[82vh] flex flex-col overflow-hidden">
+            <div class="flex items-center justify-between px-6 py-5 border-b border-blush/30 bg-card">
+                <div>
+                    <h2 class="font-serif text-2xl text-ink">Past Notes</h2>
+                    <p class="text-xs text-ink-soft mt-0.5">A little collection of days we've shared</p>
+                </div>
+                <button onclick="closeArchiveModal()" class="p-2 rounded-full hover:bg-blush-light text-ink-soft transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <div id="archiveList" class="p-6 overflow-y-auto space-y-4">
+                <!-- Populated dynamically via JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin / Write Note Modal (Local Storage Testing) -->
+    <div id="adminModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/30 backdrop-blur-sm p-4">
+        <div class="w-full max-w-md bg-card rounded-3xl shadow-2xl border border-blush/40 p-6 sm:p-7">
+            <div class="flex items-center justify-between mb-5">
+                <h2 class="font-serif text-2xl text-ink">Write a Note</h2>
+                <button onclick="closeAdminModal()" class="p-2 rounded-full hover:bg-blush-light text-ink-soft transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <p class="text-xs text-ink-soft mb-4">
+                Saved locally in your browser's <code class="bg-cream px-1 py-0.5 rounded">localStorage</code> for testing. To make notes permanent for her, add them to the <code class="bg-cream px-1 py-0.5 rounded">DAILY_NOTES</code> list at the top of the script.
+            </p>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-ink-soft uppercase tracking-wider mb-1.5">Date</label>
+                    <input type="date" id="adminDateInput" class="w-full px-4 py-2.5 rounded-xl bg-cream border border-blush/40 text-sm text-ink focus:outline-none focus:border-blush-deep">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-ink-soft uppercase tracking-wider mb-1.5">Message</label>
+                    <textarea id="adminMessageInput" rows="4" placeholder="Write something sweet..." class="w-full px-4 py-2.5 rounded-xl bg-cream border border-blush/40 text-sm text-ink focus:outline-none focus:border-blush-deep resize-none"></textarea>
+                </div>
+                <div class="flex gap-3 pt-2">
+                    <button onclick="saveLocalNote()" class="flex-1 py-2.5 rounded-xl bg-blush-deep hover:bg-blush-dark text-white text-sm font-medium transition-colors shadow-sm">
+                        Save & Preview
+                    </button>
+                    <button onclick="clearLocalNotes()" class="px-4 py-2.5 rounded-xl bg-cream hover:bg-blush-light text-ink-soft text-sm font-medium border border-blush/30 transition-colors">
+                        Reset
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* =====================================================================
+           CUSTOMIZE HERE! 
+           Edit your anniversary date, your name, and your daily messages below.
+           ===================================================================== */
+        
+        // Format: YYYY-MM-DD (When you two started dating)
+        const RELATIONSHIP_START_DATE = "2026-11-22"; 
+
+        // Your name for the signature at the bottom of the card
+        const YOUR_NAME = "Rory"; 
+
+        // Sweet fallback message if today's date doesn't have a specific note yet
+        const DEFAULT_FALLBACK_MESSAGE = "I haven't written a recent note for this day yet, so let this be a gentle reminder: you are my favorite thought of every single day. I love you more than words on a screen could ever hold.";
+
+        // Add your daily messages here mapped by "YYYY-MM-DD"
+        const DAILY_NOTES = {
+            "2026-12-27": "Hello love, it's 4:05am as I write this letter and rush to make this website for you. It was a bitch and a hassle trying to get a domain for it.. I'll try to leave one letter everyday okay? I couldn't get any sleep hahaha you have me so worried. I just keep thinking of your sweet kisses and your promises of forever and it's enough to calm me. I love you forever okay? So much. I won't ever leave you even if it breaks me. I just want to see you smile forever with me.",
+            "2026-12-28": "Hey there Margaux my beautiful babyyy, sorry for my weird behavior yesterday okay? I was just trying anything to see if I could get any reaction from you. I feel distant from you and I just want to remain close. I miss whenever your hands wound touch my legs, my back or my hands and I miss whenever we would just be against each other sitting on the floor of the school bridge. I love you my darling forever and forever, I really don't know why I overthink and get all whiney even though I know you like that. Oh baby... I would trade everything just to hear you say you were happy again talking to me about tales of arcadia or finally finding a person you can relate to. You really are a cutie and I love you forever and ever. I know you say you can't express your love that well, for me I have a hard time trusting if anyone loves me because of all the snakes in my life. I love you baby, you promised forever and forever I'll stay. I won't leave and if I ever fuck up the decision is all yours.", 
+            "2026-12-29": "Good morning my sweet love, cheer up okay? I've been so worried for you these past days. Thank you for telling me the experiences you had with your father. Now I know where your feelings of needing love, attention and fitting in come from. It's never your fault baby and I do agree your parents are quite bad. I'll confront them once we're able to be together and I promise you I'll take away every ounce of pent up anger and sadness, for you are no longer under him but under my last name. No one is hurting you and I'll be gentle to you as I can be ever gentle like to a fragile vase. My baby... My sweet sweet baby.. you're much stronger than you know. You're much prettier than you ever know.. and you're much more kinder than anyone I have ever known. I really can't say I love you enough. Thank you for being there for me since the beginning, it's really the sweetest love story anyone can ever write. Alright my baby I have to go to sleep now.. always remember I love you today, tomorrow now and forever." 
+        };
+
+        /* =====================================================================
+           APP LOGIC (No need to edit below unless you want to tweak behavior)
+           ===================================================================== */
+
+        // Helper: Get today's date string in local YYYY-MM-DD format
+        function getTodayKey() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        // Helper: Format YYYY-MM-DD into a pretty readable date (e.g., Sunday, December 27, 2026)
+        function formatPrettyDate(dateKey, includeWeekday = true) {
+            const [y, m, d] = dateKey.split('-').map(Number);
+            const dateObj = new Date(y, m - 1, d);
+            const options = includeWeekday 
+                ? { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }
+                : { month: 'long', day: 'numeric', year: 'numeric' };
+            return dateObj.toLocaleDateString('en-US', options);
+        }
+
+        // Merge hardcoded DAILY_NOTES with any localStorage test notes
+        function getAllNotes() {
+            try {
+                const localNotes = JSON.parse(localStorage.getItem('love_notes_local') || '{}');
+                return { ...DAILY_NOTES, ...localNotes };
+            } catch (e) {
+                return { ...DAILY_NOTES };
+            }
+        }
+
+        // Calculate and display "Days Together"
+        function updateDaysTogether() {
+            const [y, m, d] = RELATIONSHIP_START_DATE.split('-').map(Number);
+            const start = new Date(y, m - 1, d);
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const diffTime = today - start;
+            const diffDays = Math.max(1, Math.floor(diffTime / (1000 * 60 * 60 * 24)) + 1);
+            document.getElementById('daysTogetherText').textContent = `Day ${diffDays.toLocaleString()} together`;
+        }
+
+        let activeNoteKey = null;
+
+        // Load today's note into the card
+        function loadTodaysNote(targetKey = null) {
+            const todayKey = targetKey || getTodayKey();
+            activeNoteKey = todayKey;
+            const notes = getAllNotes();
+            const message = notes[todayKey] || DEFAULT_FALLBACK_MESSAGE;
+
+            document.getElementById('currentDateText').textContent = formatPrettyDate(todayKey, true);
+            document.getElementById('noteDateBadge').textContent = formatPrettyDate(todayKey, false);
+            document.getElementById('noteMessage').textContent = `“${message}”`;
+            document.getElementById('signatureName').textContent = YOUR_NAME;
+
+            // Update "I read this" button state if already tapped today
+            const readKey = `note_read_${todayKey}`;
+            const btn = document.getElementById('heartButton');
+            const icon = document.getElementById('heartIcon');
+            const text = document.getElementById('heartButtonText');
+
+            if (localStorage.getItem(readKey) === 'true') {
+                icon.setAttribute('fill', 'currentColor');
+                text.textContent = 'Sent love';
+                btn.classList.add('bg-blush/50');
+            } else {
+                icon.setAttribute('fill', 'none');
+                text.textContent = 'I read this';
+                btn.classList.remove('bg-blush/50');
+            }
+        }
+
+        // Envelope Opening Interaction
+        function openEnvelope() {
+            const envelope = document.getElementById('envelope');
+            const container = document.getElementById('envelopeContainer');
+            const noteCard = document.getElementById('noteCard');
+
+            if (envelope.classList.contains('open')) return;
+            envelope.classList.add('open');
+
+            // Smooth transition to the revealed note card
+            setTimeout(() => {
+                container.style.opacity = '0';
+                container.style.transform = 'scale(0.95)';
+                container.style.transition = 'all 0.45s ease';
+            }, 350);
+
+            setTimeout(() => {
+                container.classList.add('hidden');
+                noteCard.classList.remove('hidden');
+                noteCard.classList.add('animate-note-reveal');
+            }, 700);
+        }
+
+        // Send a Heart button + floating hearts particle animation
+        function sendHeart(event) {
+            const noteKey = activeNoteKey || getTodayKey();
+            localStorage.setItem(`note_read_${noteKey}`, 'true');
+
+            const icon = document.getElementById('heartIcon');
+            const text = document.getElementById('heartButtonText');
+            const btn = document.getElementById('heartButton');
+
+            icon.setAttribute('fill', 'currentColor');
+            text.textContent = 'Sent love';
+            btn.classList.add('bg-blush/50');
+
+            // Spawn 10 floating heart particles from button location
+            const rect = btn.getBoundingClientRect();
+            const originX = rect.left + rect.width / 2;
+            const originY = rect.top;
+
+            for (let i = 0; i < 10; i++) {
+                const heart = document.createElement('div');
+                heart.className = 'floating-heart';
+                heart.innerHTML = `<svg width="${14 + Math.random() * 14}" height="${14 + Math.random() * 14}" viewBox="0 0 24 24" fill="${i % 2 === 0 ? '#D49E9A' : '#B87A76'}"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`;
+                
+                const offsetX = (Math.random() - 0.5) * 90;
+                const rot = (Math.random() - 0.5) * 50;
+                heart.style.left = `${originX + offsetX}px`;
+                heart.style.top = `${originY}px`;
+                heart.style.setProperty('--rot', `${rot}deg`);
+                heart.style.animationDelay = `${Math.random() * 0.25}s`;
+
+                document.body.appendChild(heart);
+                setTimeout(() => heart.remove(), 2200);
+            }
+        }
+
+        // Archive Modal Logic
+        function openArchiveModal() {
+            const modal = document.getElementById('archiveModal');
+            const list = document.getElementById('archiveList');
+            const notes = getAllNotes();
+            const todayKey = getTodayKey();
+
+            // Sort dates descending (newest first), only showing today or past notes
+            const sortedKeys = Object.keys(notes)
+                .filter(k => k <= todayKey)
+                .sort((a, b) => b.localeCompare(a));
+
+            list.innerHTML = '';
+
+            if (sortedKeys.length === 0) {
+                list.innerHTML = `<p class="text-center text-sm text-ink-soft py-8">No past notes yet. Check back tomorrow!</p>`;
+            } else {
+                sortedKeys.forEach(dateKey => {
+                    const card = document.createElement('div');
+                    card.className = 'bg-card rounded-2xl p-5 border border-blush/30 shadow-sm';
+                    card.innerHTML = `
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-medium text-sage-dark uppercase tracking-wider">${formatPrettyDate(dateKey, false)}</span>
+                            ${dateKey === todayKey ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-blush-light text-blush-deep font-medium">Today</span>' : ''}
+                        </div>
+                        <p class="font-serif text-xl leading-relaxed text-ink italic">“${notes[dateKey]}”</p>
+                    `;
+                    list.appendChild(card);
+                });
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeArchiveModal() {
+            const modal = document.getElementById('archiveModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // Admin Modal Logic (LocalStorage)
+        function openAdminModal() {
+            const modal = document.getElementById('adminModal');
+            const dateInput = document.getElementById('adminDateInput');
+            const msgInput = document.getElementById('adminMessageInput');
+            const todayKey = getTodayKey();
+
+            dateInput.value = todayKey;
+            const notes = getAllNotes();
+            msgInput.value = notes[todayKey] || '';
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeAdminModal() {
+            const modal = document.getElementById('adminModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveLocalNote() {
+            const dateKey = document.getElementById('adminDateInput').value;
+            const message = document.getElementById('adminMessageInput').value.trim();
+
+            if (!dateKey || !message) return;
+
+            try {
+                const localNotes = JSON.parse(localStorage.getItem('love_notes_local') || '{}');
+                localNotes[dateKey] = message;
+                localStorage.setItem('love_notes_local', JSON.stringify(localNotes));
+                
+                localStorage.removeItem(`note_burned_${dateKey}`);
+                const burnedCard = document.getElementById('burnedCard');
+                if (burnedCard) burnedCard.classList.add('hidden');
+                loadTodaysNote(dateKey === getTodayKey() ? null : dateKey);
+                closeAdminModal();
+
+                // Open the card right away if still on envelope screen
+                const noteCard = document.getElementById('noteCard');
+                if (noteCard.classList.contains('hidden')) {
+                    openEnvelope();
+                }
+            } catch (e) {
+                console.error('Could not save note locally:', e);
+            }
+        }
+
+        function clearLocalNotes() {
+            localStorage.removeItem('love_notes_local');
+            const burnedCard = document.getElementById('burnedCard');
+            if (burnedCard) burnedCard.classList.add('hidden');
+            loadTodaysNote();
+            closeAdminModal();
+        }
+
+        // Close modals when tapping backdrop
+        document.getElementById('archiveModal').addEventListener('click', (e) => {
+            if (e.target.id === 'archiveModal') closeArchiveModal();
+        });
+        document.getElementById('adminModal').addEventListener('click', (e) => {
+            if (e.target.id === 'adminModal') closeAdminModal();
+        });
+
+
+        // Burn today's note with animation & localStorage persistence
+        function burnNote() {
+            const key = activeNoteKey || getTodayKey();
+            const confirmed = confirm("Burn this note forever on this device? It will turn to ash.");
+            if (!confirmed) return;
+
+            localStorage.setItem(`note_burned_${key}`, 'true');
+
+            const noteCard = document.getElementById('noteCard');
+            const burnedCard = document.getElementById('burnedCard');
+
+            noteCard.classList.remove('animate-note-reveal');
+            noteCard.classList.add('burning');
+
+            setTimeout(() => {
+                noteCard.classList.add('hidden');
+                noteCard.classList.remove('burning');
+                burnedCard.classList.remove('hidden');
+                burnedCard.classList.add('animate-note-reveal');
+            }, 1200);
+        }
+
+        // Check if note is already burned when opening the envelope
+        const _origOpenEnvelope = openEnvelope;
+        openEnvelope = function() {
+            const key = activeNoteKey || getTodayKey();
+            if (localStorage.getItem(`note_burned_${key}`) === 'true') {
+                const envelope = document.getElementById('envelope');
+                const container = document.getElementById('envelopeContainer');
+                const burnedCard = document.getElementById('burnedCard');
+
+                if (envelope.classList.contains('open')) return;
+                envelope.classList.add('open');
+
+                setTimeout(() => {
+                    container.style.opacity = '0';
+                    container.style.transform = 'scale(0.95)';
+                    container.style.transition = 'all 0.45s ease';
+                }, 350);
+
+                setTimeout(() => {
+                    container.classList.add('hidden');
+                    burnedCard.classList.remove('hidden');
+                    burnedCard.classList.add('animate-note-reveal');
+                }, 700);
+                return;
+            }
+            _origOpenEnvelope();
+        };
+
+
+        // Knight Gate Password Check
+        const GATE_PASSWORD = "rorylovesmargaux";
+        const GATE_STORAGE_KEY = "knight_gate_unlocked_v1";
+
+        function unlockKnightGate(instant = false) {
+            const gate = document.getElementById("knightGate");
+            if (!gate) return;
+            if (instant) {
+                gate.style.transition = "none";
+            }
+            gate.classList.add("unlocked");
+            setTimeout(() => {
+                gate.classList.add("hidden");
+            }, instant ? 0 : 600);
+        }
+
+        function checkKnightPassword(event) {
+            event.preventDefault();
+            const input = document.getElementById("knightPasswordInput");
+            const feedback = document.getElementById("knightFeedback");
+            const speech = document.getElementById("knightSpeech");
+            const card = document.querySelector("#knightGate > div");
+
+            const guess = (input.value || "").trim().toLowerCase();
+
+            if (guess === GATE_PASSWORD) {
+                sessionStorage.setItem(GATE_STORAGE_KEY, "true");
+                feedback.className = "text-xs text-sage-dark font-medium mt-3 min-h-[1.25rem] relative z-10";
+                feedback.textContent = "Password accepted. Lowering the drawbridge...";
+                speech.textContent = '"Ah, you are expected. Step inside, my lady."';
+                setTimeout(() => unlockKnightGate(false), 650);
+            } else {
+                feedback.className = "text-xs text-blush-deep font-medium mt-3 min-h-[1.25rem] relative z-10";
+                feedback.textContent = "The knight shakes his head. Try again.";
+                speech.textContent = '"That is not the oath I was told to guard."';
+                input.value = "";
+                input.focus();
+                if (card) {
+                    card.classList.remove("gate-shake");
+                    void card.offsetWidth;
+                    card.classList.add("gate-shake");
+                }
+            }
+        }
+
+        // Initialize App on Load
+        window.addEventListener('DOMContentLoaded', () => {
+            if (sessionStorage.getItem(GATE_STORAGE_KEY) === "true") {
+                unlockKnightGate(true);
+            } else {
+                const input = document.getElementById("knightPasswordInput");
+                if (input) input.focus();
+            }
+            updateDaysTogether();
+            loadTodaysNote();
+        });
+    </script>
+</body>
+</html>
